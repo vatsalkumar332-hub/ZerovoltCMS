@@ -1,0 +1,14 @@
+# Normalize line endings: keep LF in the repo for all text files.
+# This stops the "LF will be replaced by CRLF" warning on Windows and avoids noisy diffs.
+* text=auto eol=lf
+
+# Treat these as binary (never convert).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.woff binary
+*.woff2 binary

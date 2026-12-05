@@ -1,0 +1,16 @@
+{
+  "name": "zerovolt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zerovolt — EV charging platform: driver app + wallet and operator CMS on one shared Express backend.",
+  "scripts": {
+    "postinstall": "npm --prefix server install && npm --prefix client install && npm --prefix cms install",
+    "seed": "npm --prefix server run seed",
+    "dev": "concurrently -n server,driver,cms -c green,cyan,magenta \"npm --prefix server run dev\" \"npm --prefix client run dev\" \"npm --prefix cms run dev\"",
+    "start": "npm --prefix server start",
+    "build": "npm --prefix client run build && npm --prefix cms run build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

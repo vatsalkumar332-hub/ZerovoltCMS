@@ -1,0 +1,97 @@
+# Render blueprint for Zerovolt.
+# One web service hosts the API, the driver app (/) and the operator CMS (/cms).
+# A persistent disk keeps the SQLite database (zerovolt.sqlite) across restarts/redeploys.
+# On first boot any old db.json is auto-imported into SQLite, then kept as db.json.imported.
+#
+# NOTE: persistent disks require a paid instance type (Starter and up); SQLite needs the
+# disk to survive restarts. On the free plan there is no disk, so data resets — don't use
+# free for production. better-sqlite3 is a native module; Node 20 (below) has prebuilt
+# binaries, so `npm install` needs no extra build tools.
+services:
+  - type: web
+    name: zerovolt
+    runtime: node
+    plan: starter            # change to "free" to trial without a persistent disk
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NPM_CONFIG_PRODUCTION   # ensure Vite (a devDependency) installs so the build works
+        value: "false"
+      - key: JWT_SECRET              # signs login tokens; generated once and kept
+        generateValue: true
+      - key: ADMIN_EMAIL
+        value: admin@zerovolt.com
+      - key: ADMIN_PASSWORD          # set your own strong value in the Render dashboard
+        sync: false
+      - key: DATA_DIR
+        value: /var/data
+      # UPI payments — production requires real Razorpay keys. Without them, payments are
+      # DISABLED (no fake payments). Set ALLOW_MOCK_PAYMENTS=true only for a demo.
+      - key: PUBLIC_BASE_URL          # e.g. https://zerovolt.onrender.com (for QR links)
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET   # webhook → https://<host>/api/pay/webhook
+        sync: false
+      # For direct UPI QR on each gun: enable "QR Codes" on the live Razorpay account and add
+      # the `qr_code.credited` webhook event (plus payment.captured/order.paid). See UPI-QR.md.
+      # The charger kiosk uses the SAME qr_code.credited webhook — no extra Razorpay setup. See KIOSK.md.
+      - key: KIOSK_REQUIRE_PHONE      # 'false' lets kiosk walk-ins charge without entering a number
+        value: "true"
+      # Customer Support email alerts (optional). When SMTP_HOST + OPERATOR_ALERT_EMAIL
+      # are set, operators get an email the instant a charger faults or a session fails.
+      # Without them, alerts + auto-tickets still appear in the CMS Support page.
+      - key: OPERATOR_ALERT_EMAIL     # where fault/failed-session emails are sent
+        sync: false
+      - key: SMTP_HOST                # e.g. smtp.sendgrid.net (leave unset to disable email)
+        sync: false
+      - key: SMTP_PORT                # 587 (default)
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM                # e.g. "Zerovolt Alerts <alerts@yourdomain.com>"
+        sync: false
+      # Android app (Play Store TWA) — verifies /.well-known/assetlinks.json so the app
+      # opens full-screen without a browser bar. Set after generating the app bundle
+      # (see PLAY-STORE.md). Fingerprint = comma-separated SHA-256s (upload + Play signing).
+      - key: ANDROID_PACKAGE_NAME     # e.g. com.zerovolt.driver
+        sync: false
+      - key: ANDROID_CERT_FINGERPRINT # e.g. "AA:BB:..:upload, 11:22:..:playsigning"
+        sync: false
+      # SMS OTP login for the driver app. Provider is auto-selected from the vars below.
+      # Set MSG91 (recommended for India / DLT). Without any provider, OTP runs in dev
+      # "mock" mode (code shown on screen) so the flow still works locally.
+      #
+      # --- MSG91 (primary) ---
+      - key: MSG91_AUTH_KEY           # your MSG91 auth key
+        sync: false
+      - key: MSG91_TEMPLATE_ID        # DLT-approved OTP template id from MSG91
+        sync: false
+      - key: MSG91_SENDER_ID          # optional; 6-char DLT sender id (if not baked into template)
+        sync: false
+      - key: MSG91_OTP_EXPIRY         # optional; minutes (default 10)
+        value: "10"
+      - key: OTP_COUNTRY_CODE         # default +91; prepended to bare 10-digit numbers
+        value: "+91"
+      #
+      # --- Twilio Verify (alternative; leave unset when using MSG91) ---
+      # - key: TWILIO_ACCOUNT_SID       # starts with AC…
+      #   sync: false
+      # - key: TWILIO_AUTH_TOKEN
+      #   sync: false
+      # - key: TWILIO_VERIFY_SERVICE_SID # starts with VA…
+      #   sync: false
+      # Set to YES-WIPE once to clear existing sample/test data from a live instance,
+      # then REMOVE it. (Do not leave it set.)
+      # - key: RESET_ALL_DATA
+      #   value: "YES-WIPE"
+    disk:
+      name: zerovolt-data
+      mountPath: /var/data
+      sizeGB: 1
