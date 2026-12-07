@@ -3,13 +3,13 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Login() {
   const { login } = useAuth();
-  const [form, setForm] = useState({ email: 'admin@zerovolt.com', password: 'admin445' });
+  const [form, setForm] = useState({ email: 'admin@zerovolt.com', password: 'admin123' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   function update(field) {
     return (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-  }
+  } 
 
   async function handleSubmit(e) {
     e.preventDefault();
