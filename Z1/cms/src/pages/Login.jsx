@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Login() {
   const { login } = useAuth();
-  const [form, setForm] = useState({ email: 'admin@zerovolt.com', password: '' });
+  const [form, setForm] = useState({ email: 'admin@zerovolt.com', password: 'admin445' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
